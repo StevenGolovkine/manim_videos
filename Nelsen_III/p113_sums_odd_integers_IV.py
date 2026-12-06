@@ -7,10 +7,10 @@ import numpy as np
 from manim import ThreeDScene
 from manim import Create, Uncreate, Write
 from manim import Brace, VGroup, FadeIn, FadeOut, FunctionGraph
-from manim import LaggedStart
-from manim import Cube, MathTex, Text, Tex
+from manim import TransformFromCopy
+from manim import Circle, MathTex, Text, Tex
 
-from manim import config
+from manim import ManimColor, config, interpolate_color
 from manim import DEGREES, LEFT, RIGHT, DOWN, LIGHT, ORIGIN, OUT, UP
 
 # COLORS
@@ -77,6 +77,75 @@ class OddIntegersSum(ThreeDScene):
         )
         self.wait(0.5)
 
+        n = 7
+        spacing = 0.31
+        radius = 0.105
+        pyramid_top = 2.44
+        square_top = -0.29
+
+        def shaded_ball(rim, body, highlight):
+            body, highlight = ManimColor(body), ManimColor(highlight)
+            ball = VGroup(
+                Circle(radius=radius, stroke_width=0, fill_color=rim, fill_opacity=1)
+            )
+            for progress in np.linspace(0, 1, 16):
+                ball.add(
+                    Circle(
+                        radius=radius * (0.965 - 0.89 * progress),
+                        stroke_width=0,
+                        fill_color=interpolate_color(body, highlight, progress),
+                        fill_opacity=1,
+                    ).shift(radius * 0.43 * progress * (LEFT + DOWN))
+                )
+            return ball
+
+        dark_ball = shaded_ball("#211E20", "#332F31", "#EEEEEE")
+        light_ball = shaded_ball("#C6C8CA", "#92979A", "#F5F5F5")
+
+        def point(column, row, top):
+            return np.array([column * spacing, top - row * spacing, 0])
+
+        odd_rows = VGroup()
+        dark_half = VGroup()
+        light_half = VGroup()
+        square_dark = VGroup()
+        square_light = VGroup()
+        half_width = (n - 1) / 2
+
+        for row in range(n):
+            odd_row = VGroup()
+            for column in range(-row, row + 1):
+                if column >= 0:
+                    ball = dark_ball.copy()
+                    dark_half.add(ball)
+                    square_dark.add(ball.copy().move_to(
+                        point(column - half_width, row, square_top)
+                    ))
+                else:
+                    ball = light_ball.copy()
+                    light_half.add(ball)
+                    # A light row becomes a column above the square's diagonal.
+                    square_light.add(ball.copy().move_to(
+                        point(row - half_width, -column - 1, square_top)
+                    ))
+                odd_row.add(ball.move_to(point(column, row, pyramid_top)))
+            odd_rows.add(odd_row)
+
+        formula = MathTex(
+            r"1 + 3 + 5 + \cdots + (2n - 1) = n^2",
+            font_size=24,
+            color=BLACK,
+        ).move_to([0, 3.27, 0])
+
+        self.play(Write(formula))
+        for row in odd_rows:
+            self.play(FadeIn(row), run_time=0.25)
+        self.wait(0.5)
+        self.play(TransformFromCopy(dark_half, square_dark), run_time=1.4)
+        self.play(
+            TransformFromCopy(light_half, square_light, path_arc=-np.pi / 2),
+            run_time=1.7,
+        )
 
         # Finish
         self.wait(2)
