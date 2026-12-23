@@ -121,12 +121,13 @@ class Aristarchus(MovingCameraScene):
 
         sin_slope = np.sin(beta) / beta
         tan_slope = np.tan(beta) / beta
+        sine_color, tangent_color = "#254B91", "#9B4428"
         sine, tangent = (
             ParametricFunction(
                 lambda x, function=function: point(x, function(x)),
-                t_range=[0, plot_end], color=BLACK, stroke_width=2.6,
+                t_range=[0, plot_end], color=color, stroke_width=2.6,
             )
-            for function in (np.sin, np.tan)
+            for function, color in ((np.sin, sine_color), (np.tan, tangent_color))
         )
         sine_secant, tangent_secant = (
             Line(
@@ -135,10 +136,10 @@ class Aristarchus(MovingCameraScene):
             )
             for slope in (sin_slope, tan_slope)
         )
-        sine_label = math_label(r"y=\sin x").next_to(
+        sine_label = math_label(r"y=\sin x").set_color(sine_color).next_to(
             sine.get_end(), RIGHT, buff=0.075
         ).shift(0.085 * DOWN)
-        tangent_label = math_label(r"y=\tan x").next_to(
+        tangent_label = math_label(r"y=\tan x").set_color(tangent_color).next_to(
             tangent.get_end(), RIGHT, buff=0.075
         ).shift(0.055 * DOWN)
         sine_secant_label = math_label(r"y=\frac{\sin\beta}{\beta}x").next_to(
@@ -160,12 +161,12 @@ class Aristarchus(MovingCameraScene):
             ).set_z_index(1)
             return VGroup(dashed_line, tick), label, dots
 
-        beta_guide, beta_label, beta_dots = guide(
-            beta, r"\beta", (np.sin(beta), np.tan(beta))
-        )
         alpha_guide, alpha_label, alpha_dots = guide(
             alpha, r"\alpha",
-            (np.sin(alpha), sin_slope * alpha, tan_slope * alpha, np.tan(alpha)),
+            (np.sin(alpha), np.tan(alpha), sin_slope * alpha, tan_slope * alpha),
+        )
+        beta_guide, beta_label, beta_dots = guide(
+            beta, r"\beta", (np.sin(beta), np.tan(beta))
         )
 
         comparisons = math_label(
@@ -182,13 +183,13 @@ class Aristarchus(MovingCameraScene):
             Create(x_axis), Create(y_axis), Create(one_tick), Create(pi_tick),
             Write(axis_labels),
         )
-        self.play(Create(sine), Create(tangent), Write(sine_label), Write(tangent_label))
+        self.play(Create(sine), Write(sine_label))
+        self.play(Create(tangent), Write(tangent_label))
+        self.play(Create(alpha_guide), Write(alpha_label), FadeIn(alpha_dots[:2]))
         self.play(Create(beta_guide), Write(beta_label), FadeIn(beta_dots))
-        self.play(
-            Create(sine_secant), Create(tangent_secant),
-            Write(sine_secant_label), Write(tangent_secant_label),
-        )
-        self.play(Create(alpha_guide), Write(alpha_label), FadeIn(alpha_dots))
+        self.play(Create(sine_secant), Write(sine_secant_label))
+        self.play(Create(tangent_secant), Write(tangent_secant_label))
+        self.play(FadeIn(alpha_dots[2:]), run_time=0.5)
         self.play(Write(comparisons))
         self.play(Write(conclusion))
 
